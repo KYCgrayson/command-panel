@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Command Panel</title>
+  <style>
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;
+      width: 380px;
+      padding: 12px;
+      margin: 0;
+      color: #222;
+    }
+    h1 {
+      font-size: 13px;
+      font-weight: 600;
+      margin: 0 0 10px;
+      color: #555;
+    }
+    textarea {
+      width: 100%;
+      min-height: 90px;
+      box-sizing: border-box;
+      font: 13px/1.45 -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui;
+      padding: 8px;
+      resize: vertical;
+      border: 1px solid #ccc;
+      border-radius: 4px;
+    }
+    .row {
+      margin-top: 8px;
+      display: flex;
+      gap: 6px;
+    }
+    button {
+      flex: 1;
+      padding: 7px 10px;
+      font-size: 13px;
+      cursor: pointer;
+      border: 1px solid #bbb;
+      background: #f7f7f7;
+      border-radius: 4px;
+    }
+    button:hover { background: #eee; }
+    button.primary {
+      background: #10a37f;
+      color: #fff;
+      border-color: #10a37f;
+    }
+    button.primary:hover { background: #0e8f70; }
+    button:disabled { opacity: 0.5; cursor: not-allowed; }
+    .status {
+      margin-top: 10px;
+      font-size: 12px;
+      color: #666;
+      min-height: 1.2em;
+    }
+    .status.error { color: #c0392b; }
+    .status.success { color: #16a34a; }
+    .response {
+      margin-top: 10px;
+      padding: 8px;
+      background: #f5f5f5;
+      border: 1px solid #e0e0e0;
+      border-radius: 4px;
+      font-size: 12px;
+      max-height: 240px;
+      overflow-y: auto;
+      white-space: pre-wrap;
+      display: none;
+    }
+    .response.visible { display: block; }
+    .response-label {
+      font-size: 11px;
+      color: #888;
+      margin-bottom: 4px;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+  </style>
+</head>
+<body>
+  <h1>Command Panel &mdash; PoC (ChatGPT)</h1>
+  <textarea id="prompt" placeholder="Type a prompt to send to an open ChatGPT tab..."></textarea>
+  <div class="row">
+    <button id="send" class="primary">Send to ChatGPT</button>
+    <button id="read">Read latest reply</button>
+  </div>
+  <div id="status" class="status"></div>
+  <div id="response" class="response">
+    <div class="response-label">Latest assistant reply</div>
+    <div id="response-body"></div>
+  </div>
+  <script src="popup.js"></script>
+</body>
+</html>

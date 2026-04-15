@@ -1,0 +1,29 @@
+{
+  "manifest_version": 3,
+  "name": "Command Panel (PoC)",
+  "version": "0.0.1",
+  "description": "Proof of concept: control a ChatGPT tab from an extension popup. Inject a prompt, send it, and read the latest response.",
+  "permissions": [
+    "tabs",
+    "scripting",
+    "storage"
+  ],
+  "host_permissions": [
+    "https://chatgpt.com/*",
+    "https://chat.openai.com/*"
+  ],
+  "action": {
+    "default_popup": "popup.html",
+    "default_title": "Command Panel"
+  },
+  "content_scripts": [
+    {
+      "matches": [
+        "https://chatgpt.com/*",
+        "https://chat.openai.com/*"
+      ],
+      "js": ["content-chatgpt.js"],
+      "run_at": "document_idle"
+    }
+  ]
+}
