@@ -1,20 +1,34 @@
 {
   "manifest_version": 3,
-  "name": "Command Panel (PoC)",
-  "version": "0.0.1",
-  "description": "Proof of concept: control a ChatGPT tab from an extension popup. Inject a prompt, send it, and read the latest response.",
+  "name": "Command Panel",
+  "version": "0.3.0",
+  "description": "Side-panel command center that drives multiple AI chat tabs into automated multi-round discussion with a moderator AI.",
   "permissions": [
     "tabs",
     "scripting",
-    "storage"
+    "storage",
+    "sidePanel",
+    "clipboardRead",
+    "clipboardWrite",
+    "alarms"
   ],
   "host_permissions": [
     "https://chatgpt.com/*",
-    "https://chat.openai.com/*"
+    "https://chat.openai.com/*",
+    "https://claude.ai/*",
+    "https://gemini.google.com/*",
+    "https://www.perplexity.ai/*",
+    "https://perplexity.ai/*"
   ],
+  "background": {
+    "service_worker": "background.js",
+    "type": "module"
+  },
   "action": {
-    "default_popup": "popup.html",
     "default_title": "Command Panel"
+  },
+  "side_panel": {
+    "default_path": "panel.html"
   },
   "content_scripts": [
     {
@@ -23,6 +37,24 @@
         "https://chat.openai.com/*"
       ],
       "js": ["content-chatgpt.js"],
+      "run_at": "document_idle"
+    },
+    {
+      "matches": ["https://claude.ai/*"],
+      "js": ["content-claude.js"],
+      "run_at": "document_idle"
+    },
+    {
+      "matches": ["https://gemini.google.com/*"],
+      "js": ["content-gemini.js"],
+      "run_at": "document_idle"
+    },
+    {
+      "matches": [
+        "https://www.perplexity.ai/*",
+        "https://perplexity.ai/*"
+      ],
+      "js": ["content-comet.js"],
       "run_at": "document_idle"
     }
   ]

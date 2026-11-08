@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Command Panel</title>
+  <link rel="stylesheet" href="panel.css">
+</head>
+<body>
+  <header>
+    <h1>Command Panel</h1>
+    <div class="header-actions">
+      <button id="list-all-tabs" title="Debug: show every browser tab the extension can see (URL + title), not just AI tabs.">List all tabs</button>
+      <button id="reset-all" title="Delete ALL topics and history.">Reset history</button>
+      <button id="refresh" title="Refresh tab list">Refresh</button>
+    </div>
+  </header>
+
+  <section id="topics-section">
+    <div class="section-row">
+      <select id="topic-select" title="Switch topic"></select>
+      <button id="new-topic">+ New Topic</button>
+      <button id="delete-topic" title="Delete current topic">Delete</button>
+    </div>
+  </section>
+
+  <section id="roles-section">
+    <div class="section-label">Detected AI tabs</div>
+    <ul id="tab-list"></ul>
+    <div class="moderator-row">
+      <label for="mode-select">Mode:</label>
+      <select id="mode-select">
+        <option value="direct">Direct (single tab, raw prompt)</option>
+        <option value="agentic">Agentic (controller-driven)</option>
+        <option value="broadcast">Broadcast (parallel, no moderator)</option>
+        <option value="deep_discussion">Deep discussion (legacy)</option>
+      </select>
+    </div>
+    <div class="moderator-row">
+      <label for="moderator-select">Controller:</label>
+      <select id="moderator-select"></select>
+    </div>
+    <div id="roles-info" class="hint"></div>
+  </section>
+
+  <section id="topic-view"></section>
+
+  <footer>
+    <textarea id="prompt"
+      placeholder="Type your question. Send triggers automatic multi-round discussion."
+      rows="3"></textarea>
+    <div class="actions">
+      <span id="status"></span>
+      <button id="copy-error" title="Copy the latest error message + recent log to clipboard">Copy error</button>
+      <button id="send" class="primary">Send (Cmd/Ctrl+Enter)</button>
+    </div>
+  </footer>
+
+  <script type="module" src="panel.js"></script>
+</body>
+</html>

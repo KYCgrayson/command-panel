@@ -23,6 +23,13 @@
     sendButton: 'button[data-testid="send-button"]',
     stopButton: 'button[data-testid="stop-button"]',
     assistantMessages: '[data-message-author-role="assistant"]',
+    // Copy button candidates inside an assistant message turn. ChatGPT's
+    // copy-message button has aria-label="Copy" or data-testid="copy-turn-action-button".
+    copyButtonCandidates: [
+      'button[data-testid="copy-turn-action-button"]',
+      'button[aria-label="Copy"]',
+      'button[aria-label*="Copy" i]',
+    ],
   };
 
   const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -117,12 +124,74 @@
 
   function readLatestAssistantMessage() {
     const messages = document.querySelectorAll(SELECTORS.assistantMessages);
-    if (messages.length === 0) return { text: '', done: true };
-    const last = messages[messages.length - 1];
-    const text = (last.innerText || last.textContent || '').trim();
-    // If the stop button exists, a response is still streaming.
+    const count = messages.length;
+    if (count === 0) return { text: '', done: true, count: 0 };
+    const last = messages[count - 1];
+    const innerText = (last.innerText || '').trim();
+    const textContent = (last.textContent || '').trim();
+    const text = textContent.length > innerText.length * 1.05 ? textContent : innerText;
     const streaming = !!document.querySelector(SELECTORS.stopButton);
-    return { text, done: !streaming };
+    return { text, done: !streaming, count };
+  }
+
+  // Copy-button strategy: click the assistant message's "Copy" button, which
+  // writes the FULL markdown to the clipboard regardless of virtualization or
+  // hidden CSS. We preserve the user's original clipboard value, swap in the
+  // assistant text, read it, then restore. Returns null if the button isn't
+  // found or clipboard access fails — caller should fall back to DOM scrape.
+  function findCopyButtonNear(assistantEl) {
+    if (!assistantEl) return null;
+    // Look inside the message turn first.
+    for (const sel of SELECTORS.copyButtonCandidates) {
+      const local = assistantEl.querySelector(sel);
+      if (local) return local;
+    }
+    // Walk up — copy buttons sometimes live in the parent turn container.
+    let node = assistantEl.parentElement;
+    for (let i = 0; i < 6 && node; i++) {
+      for (const sel of SELECTORS.copyButtonCandidates) {
+        const btn = node.querySelector(sel);
+        if (btn) return btn;
+      }
+      node = node.parentElement;
+    }
+    return null;
+  }
+
+  async function readLatestViaCopyButton() {
+    const messages = document.querySelectorAll(SELECTORS.assistantMessages);
+    if (messages.length === 0) return null;
+    const last = messages[messages.length - 1];
+    const copyBtn = findCopyButtonNear(last);
+    if (!copyBtn) return null;
+
+    // Save original clipboard so we don't trash the user's value.
+    let original = null;
+    try {
+      original = await navigator.clipboard.readText();
+    } catch (_) {
+      // No read permission or no focus — keep going; if click works we still
+      // get the text, we just can't restore.
+    }
+
+    copyBtn.click();
+    await sleep(120);
+
+    let captured = null;
+    try {
+      captured = await navigator.clipboard.readText();
+    } catch (_) {
+      return null;
+    }
+
+    // Restore user's clipboard (best effort).
+    if (original !== null && captured !== original) {
+      try {
+        await navigator.clipboard.writeText(original);
+      } catch (_) {}
+    }
+
+    return captured && captured.trim() ? captured : null;
   }
 
   chrome.runtime.onMessage.addListener((msg, _sender, sendResponse) => {
@@ -132,8 +201,20 @@
           await sendPrompt(String(msg.text ?? ''));
           sendResponse({ ok: true });
         } else if (msg?.type === 'read_latest') {
-          const { text, done } = readLatestAssistantMessage();
-          sendResponse({ ok: true, text, done });
+          const { text: domText, done, count } = readLatestAssistantMessage();
+          // Only attempt copy-button read once streaming finishes — copy
+          // button often isn't rendered while a response is streaming, and
+          // clicking it mid-stream may copy partial content.
+          let text = domText;
+          if (done && count > 0) {
+            try {
+              const copied = await readLatestViaCopyButton();
+              if (copied && copied.length > domText.length * 0.9) {
+                text = copied;
+              }
+            } catch (_) {}
+          }
+          sendResponse({ ok: true, text, done, count });
         } else if (msg?.type === 'ping') {
           sendResponse({ ok: true, pong: true });
         } else {
